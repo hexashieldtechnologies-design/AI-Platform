@@ -1,0 +1,7 @@
+Critical Chain Security Agent Skill
+Copyright (c) 2026 David Levy (LevyBytes) and the Critical Chain Security Agent Skill contributors
+
+Critical Chain Security Agent Skill is licensed under the MIT License (LICENSE-MIT) or the Apache License, Version 2.0
+(LICENSE-APACHE), at your option.
+
+Portions of the workflow design are based on OpenAI Codex Security, licensed under Apache-2.0. The exact upstream revision and modifications are documented in references/source-provenance.md.

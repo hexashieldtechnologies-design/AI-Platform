@@ -349,6 +349,24 @@ func intentReviewOnlySpecialist(intent *db.Node) (string, bool) {
 	return specialist, true
 }
 
+// intentAttackClass returns the catalog attack class an intent was dispatched
+// with, or "" when the intent carries none (pure recon or read-only review).
+func intentAttackClass(intent *db.Node) string {
+	if intent == nil {
+		return ""
+	}
+	var payload struct {
+		AttackClass string `json:"attack_class"`
+	}
+	if err := json.Unmarshal(intent.Payload, &payload); err != nil {
+		return ""
+	}
+	if _, ok := attackClassByID(payload.AttackClass); !ok {
+		return ""
+	}
+	return strings.ToLower(strings.TrimSpace(payload.AttackClass))
+}
+
 func sourceReviewSpecialistSystem(specialist string) string {
 	var b strings.Builder
 	b.WriteString(`You are a source-review specialist in a coordinator-managed parallel review. You receive exactly one assigned review task and must return only evidence and analysis for that task.
@@ -512,6 +530,18 @@ func (w *Worker) execute(ctx context.Context, name string, taskID int64, as *db.
 	sysBody := workerSystem(w.proxyAddr, w.proxyCACert, w.workDir, runDir) + w.lessonsBlock
 	if reviewOnly {
 		sysBody = sourceReviewSpecialistSystem(specialist)
+	}
+	if attackClass := intentAttackClass(intent); attackClass != "" {
+		if class, ok := attackClassByID(attackClass); ok {
+			sysBody += "\n\n## Assigned attack class\nClass: " + class.Name + " (" + class.ID + "), surface " + class.Surface + "\nHint: " + class.Hint +
+				"\nThis class is assigned for an authorized in-scope target. Confirm with reproducible evidence (request/response or command output); a pattern or version match is not a finding."
+			if playbook, found := assessmentPlaybookByID(class.Playbook); found {
+				sysBody += "\n\nMatching live playbook: " + playbook.Title + "\nReview sequence:\n"
+				for i, step := range playbook.Steps {
+					sysBody += "\n" + strconv.Itoa(i+1) + ". " + step
+				}
+			}
+		}
 	}
 	if w.wantConstraints() && !reviewOnly {
 		sysBody += constraintBlock(ts) // inject the operation constraints (if any) into the system prompt; the worker strictly obeys them during execution

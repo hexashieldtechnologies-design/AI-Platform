@@ -354,7 +354,7 @@ No duplicates, no padding; but when the goal is unmet and there are uncovered, d
 
 func plannerSystem(goal, dataDir, workDir string) string {
 	body := renderSystem("planner", plannerDefaultTmpl, PlannerVars{Goal: goal, DataDir: dataDir, Now: nowStr()})
-	return body + plannerCheckLedgerSpec + assessmentPlaybookSpec + artifactSpec(workDir)
+	return body + plannerCheckLedgerSpec + assessmentPlaybookSpec + attackClassSpec + "\n\n### Available attack classes (call get_attack_catalog for the full list)\n" + attackClassSummary() + artifactSpec(workDir)
 }
 
 // plannerCheckLedgerSpec is code-owned so the evidence gate and retry cap stay

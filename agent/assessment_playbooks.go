@@ -190,12 +190,14 @@ func assessmentPlaybookByID(id string) (AssessmentPlaybook, bool) {
 			return p, true
 		}
 	}
-	return AssessmentPlaybook{}, false
+	// Live-lane guides (attack-class playbooks) share this lookup so the
+	// get_assessment_playbook tool can return them by id too.
+	return livePlaybookByID(id)
 }
 
 func (t *ToolSet) assessmentPlaybook() actool.CoreTool {
 		return readTool("get_assessment_playbook", "Read an authorized, non-destructive assessment guide. Returns the workflow overview when category is omitted; otherwise returns prerequisites, bounded steps, evidence to record, and stop conditions for one category. This tool only returns documentation: it does not scan, probe, exploit, or change a target. Never treat discovery as authorization.",
-		obj(map[string]any{"category": str("Optional playbook id: workflow, specialist-swarm, scope, surface, web-config, auth-session, access-control, input-handling, file-handling, api-data, resilience, source-review, dependency-review, injection-review, ssrf-review, secrets-crypto, cors-review, cloud-config, aws-cloud-review, or logging-review. The specialist-swarm guide includes the full 150-role catalog, including Microsoft and AWS configuration reviewers. Omit to get the workflow and list of categories.")}),
+		obj(map[string]any{"category": str("Optional playbook id: workflow, specialist-swarm, scope, surface, web-config, auth-session, access-control, input-handling, file-handling, api-data, resilience, source-review, dependency-review, injection-review, ssrf-review, secrets-crypto, cors-review, cloud-config, aws-cloud-review, logging-review, or a live attack playbook (web-injection, web-ssrf, web-authz, web-api, web-logic). The specialist-swarm guide includes the full 150-role catalog, including Microsoft and AWS configuration reviewers. Omit to get the workflow and list of categories.")}),
 		func(_ context.Context, in json.RawMessage) (actool.Result, error) {
 			var a struct { Category string `json:"category"` }
 			_ = json.Unmarshal(in, &a)
@@ -207,5 +209,26 @@ func (t *ToolSet) assessmentPlaybook() actool.CoreTool {
 				return actool.Errorf("unknown category; call without category to list supported playbooks"), nil
 			}
 			return jsonResult(p)
+		})
+}
+
+// attackCatalog is the live-lane counterpart of get_assessment_playbook: it lists
+// the named attack classes an in-scope intent can be dispatched against.
+func (t *ToolSet) attackCatalog() actool.CoreTool {
+	return readTool("get_attack_catalog", "List the attack-class catalog for live, in-scope targets. Returns each class id, name, surface and a one-line hint. Use the id as attack_class on add_intent for a live target; it is not for supplied-source review (use review_only with a specialist id for that). This tool returns documentation only: it does not scan, probe, or change a target.",
+		obj(map[string]any{"id": str("Optional attack class id to return one class instead of the whole catalog.")}),
+		func(_ context.Context, in json.RawMessage) (actool.Result, error) {
+			var a struct {
+				ID string `json:"id"`
+			}
+			_ = json.Unmarshal(in, &a)
+			if strings.TrimSpace(a.ID) != "" {
+				class, ok := attackClassByID(a.ID)
+				if !ok {
+					return actool.Errorf("unknown attack class; call without id to list the catalog"), nil
+				}
+				return jsonResult(class)
+			}
+			return jsonResult(map[string]any{"classes": allAttackClasses(), "count": len(attackClasses)})
 		})
 }

@@ -1154,6 +1154,7 @@ type intentItem struct {
 	RetryOf    json.RawMessage   `json:"retry_of"`
 	ReviewOnly bool              `json:"review_only"`
 	Specialist string            `json:"specialist"`
+	AttackClass string           `json:"attack_class"`
 }
 
 // addOneIntent creates one intent node, links its upstream lineage, and returns the id.
@@ -1175,6 +1176,16 @@ func (t *ToolSet) addOneIntent(it intentItem) (int64, error) {
 		if len(pidList(it.AssetIDs)) > 0 {
 			return 0, fmt.Errorf("review_only intents are for supplied source/configuration and cannot target asset ids")
 		}
+	}
+	if cls := strings.ToLower(strings.TrimSpace(it.AttackClass)); cls != "" {
+		if it.ReviewOnly {
+			return 0, fmt.Errorf("attack_class is for live in-scope targets and cannot be combined with review_only")
+		}
+		class, ok := attackClassByID(cls)
+		if !ok {
+			return 0, fmt.Errorf("attack_class %q is not in the attack catalog; omit it for pure recon or use one of: %s", it.AttackClass, attackClassIDs())
+		}
+		it.AttackClass = class.ID
 	}
 	// The prompt already asks the planner to compare routes semantically. Keep an
 	// exact normalized backstop so a repeated summary cannot create another worker
@@ -1265,6 +1276,13 @@ func (t *ToolSet) addOneIntent(it intentItem) (int64, error) {
 			payload["specialist_name"] = specialist.Name
 		}
 	}
+	if it.AttackClass != "" {
+		payload["attack_class"] = it.AttackClass
+		if class, ok := attackClassByID(it.AttackClass); ok {
+			payload["attack_class_name"] = class.Name
+			payload["attack_surface"] = class.Surface
+		}
+	}
 	if retryOf > 0 {
 		payload["retry_of"] = retryOf
 	}
@@ -1301,7 +1319,7 @@ func (t *ToolSet) addIntent() actool.CoreTool {
 	return t.writeExpTool("add_intent", "Generate exploration directions into the frontier and link them into the exploration graph. An intent is one independently assigned worker task. For supplied-source/configuration review only, set review_only=true and choose one specialist ID from the 150-role specialist-swarm catalog (call get_assessment_playbook with category specialist-swarm first); that worker is restricted to local read/search and record_fact, with network, execution, edits, and finding reports disabled. review_only is not for live target checks. Microsoft- and AWS-focused roles review only operator-supplied configuration, logs, code, and inventories; they do not scan ports, contact provider services, or attack provider-owned systems. Do not dispatch all roles unless distinct tracks apply; worker count is only a concurrency ceiling.\n"+
 		"★Batch preferred: put multiple independent directions into the intents array in one submission (maximum 50 per batch). Returns an ids array, same length and order as intents (failed items get id=0, details in errors). For a single intent, omit intents and pass the top-level summary.",
 		obj(map[string]any{
-			"intents":    map[string]any{"type": "array", "description": "[Prefer this] array of independent exploration directions to add, processed in order. Each element has the same fields as the top-level ones below. The returned ids match this array in length and order.", "items": map[string]any{"type": "object", "properties": map[string]any{"summary": str("one worker's single question"), "asset_ids": map[string]any{"type": "array", "items": map[string]any{"type": "integer"}}, "parent_ids": map[string]any{"type": "array", "items": map[string]any{"type": "integer"}}, "priority": intp("priority 0-10, default 5"), "retry_of": idp("optional inconclusive check to retry once"), "review_only": map[string]any{"type": "boolean", "description": "true only for supplied code/configuration review; disables live/network/execution tools"}, "specialist": str("required with review_only=true: one id from specialist-swarm catalog, agent_a through agent_et")}}},
+			"intents":    map[string]any{"type": "array", "description": "[Prefer this] array of independent exploration directions to add, processed in order. Each element has the same fields as the top-level ones below. The returned ids match this array in length and order.", "items": map[string]any{"type": "object", "properties": map[string]any{"summary": str("one worker's single question"), "asset_ids": map[string]any{"type": "array", "items": map[string]any{"type": "integer"}}, "parent_ids": map[string]any{"type": "array", "items": map[string]any{"type": "integer"}}, "priority": intp("priority 0-10, default 5"), "retry_of": idp("optional inconclusive check to retry once"), "review_only": map[string]any{"type": "boolean", "description": "true only for supplied code/configuration review; disables live/network/execution tools"}, "specialist": str("required with review_only=true: one id from specialist-swarm catalog, agent_a through agent_et"), "attack_class": str("optional: one attack class id for a live in-scope target (call get_attack_catalog first); omit for pure recon")}}},
 			"summary":    str("[single] one sentence describing this exploration direction: what to do + why. Just write the direction clearly; asset ids are not required."),
 			"asset_ids":  map[string]any{"type": "array", "items": map[string]any{"type": "integer"}, "description": "the [target asset ids] this direction tests/attacks (**pass whenever possible**, 0/1/many; these are asset ids from list_assets, not exploration node ids): which assets (sites/endpoints/parameters/hosts etc.) this direction targets. Whenever the direction revolves around concrete assets, be sure to pass them — it is the structured marker of 'which targets this exploration hits', used for coverage dedup and linking the intent into the asset lineage. Leave empty only for pure global recon with truly no concrete target assets."},
 			"parent_ids": map[string]any{"type": "array", "items": map[string]any{"type": "integer"}, "description": "upstream anchor ids (optional, 0/1/many): which [confirmed fact/finding] nodes this direction is synthesized from. **Only existing fact/finding node ids may be passed — not intents/goals/hints** — an intent must anchor on confirmed knowledge, finding-driven rather than planned out of thin air. Pass several when multiple facts jointly produce one new intent; leave empty for a top-level brand-new recon direction (it is automatically attached to the task's origin fact)."},
@@ -1309,6 +1327,7 @@ func (t *ToolSet) addIntent() actool.CoreTool {
 			"retry_of":   idp("optional id of an inconclusive prior check to retry once with a materially changed tactic or a newly available prerequisite; never set for a duplicate or scope-blocked check"),
 			"review_only": map[string]any{"type": "boolean", "description": "true only for supplied code/configuration review; worker loses network, execution, edit, and finding-report tools"},
 			"specialist": str("required with review_only=true: one id from specialist-swarm catalog, agent_a through agent_et"),
+			"attack_class": str("optional: one attack class id for a live in-scope target (call get_attack_catalog first); omit for pure recon"),
 		}),
 		func(_ context.Context, in json.RawMessage) (actool.Result, error) {
 			var a struct {
@@ -2380,6 +2399,7 @@ func (t *ToolSet) listWorkerTraces() actool.CoreTool {
 func (t *ToolSet) PlannerTools() []actool.CoreTool {
 	return []actool.CoreTool{
 		t.assessmentPlaybook(),
+		t.attackCatalog(),
 		t.graphOverview(), t.listFindings(), t.listFacts(), t.nodeDetail(),
 		// cold-digest §6.1: restore folded cold nodes (digest body → members → detail).
 		t.expandDigest(),

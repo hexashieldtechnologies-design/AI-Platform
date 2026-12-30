@@ -1,0 +1,89 @@
+{
+  "schema_version": 1,
+  "topics": [
+    {
+      "topic": "Safe authority boundaries",
+      "file": "references/safe-authority-boundaries.md",
+      "summary": "Open when starting any task or establishing authorization, VM guest containment, host limits, or evidence claims.",
+      "keywords": ["authorization", "containment", "VM guest", "host", "scope", "evidence"]
+    },
+    {
+      "topic": "Novelty check",
+      "file": "references/novelty-check.md",
+      "summary": "Open when checking advisories, issues, discussions, release notes, documentation and recent commits for prior reports and documented intent before lab work or submission.",
+      "keywords": ["novelty", "duplicate", "prior report", "design intent", "visibility", "novelty_check.py"]
+    },
+    {
+      "topic": "Codex Security baseline",
+      "file": "references/codex-security-baseline.md",
+      "summary": "Open when planning a source scan or Deep Scan inside the VM guest, or an artifact handoff into chain analysis.",
+      "keywords": ["Codex Security", "Deep Scan", "findings.json", "scan baseline"]
+    },
+    {
+      "topic": "Primitive ledger",
+      "file": "references/primitive-ledger.md",
+      "summary": "Open when translating findings into attacker capabilities, deployment conditions, preconditions, effects, contexts, confidence, and evidence.",
+      "keywords": ["primitive ledger", "capability", "precondition", "deployment condition", "effect", "context"]
+    },
+    {
+      "topic": "Critical-chain composition",
+      "file": "references/chain-composition.md",
+      "summary": "Open when searching compatible findings for single-step, multistep or conditional attacker paths while rejecting invented links.",
+      "keywords": ["attack chain", "composition", "graph", "critical chain", "min-length", "conditional chain"]
+    },
+    {
+      "topic": "End-to-end chain validation",
+      "file": "references/chain-validation.md",
+      "summary": "Open when deciding whether a single finding or composed path is reproducible, critical, and reportable.",
+      "keywords": ["validation", "critical severity", "closure table", "synthetic stand-in", "proof"]
+    },
+    {
+      "topic": "Lab phases",
+      "file": "references/lab-phases.md",
+      "summary": "Open when ordering the VM guest lab's acquisition, pinning, scanning, inventory, tracing, range, proof, scoring and export with each phase's network state.",
+      "keywords": ["lab", "VM guest", "network closed", "pin", "phase"]
+    },
+    {
+      "topic": "Proof harness standard",
+      "file": "references/proof-harness-standard.md",
+      "summary": "Open when writing, running or reviewing a verifier's result block, exit codes, controls, assertions, redirects and hidden processes.",
+      "keywords": ["harness", "verifier", "RESULT=PASS", "positive control", "meta refresh", "proof_harness.py"]
+    },
+    {
+      "topic": "Stand-in components",
+      "file": "references/stand-in-components.md",
+      "summary": "Open when replacing an identity provider, webhook sender, gateway or other operator-chosen component with a loopback stand-in for a proof.",
+      "keywords": ["stand-in", "StandIn", "synthetic identity provider", "loopback", "deployment condition"]
+    },
+    {
+      "topic": "Affected version range",
+      "file": "references/affected-version-range.md",
+      "summary": "Open when bracketing which releases, branches and commits contain a root cause with code signatures.",
+      "keywords": ["affected versions", "version range", "regression", "backport", "range_check.py"]
+    },
+    {
+      "topic": "Interceptor adapter for a VM guest",
+      "file": "references/interceptor-vm-adapter.md",
+      "summary": "Open when planning separately authorized dynamic browser evidence inside a VM guest.",
+      "keywords": ["Interceptor", "browser", "OpenVMM", "network capture", "isolated profile"]
+    },
+    {
+      "topic": "Reporting",
+      "file": "references/reporting/INDEX.md",
+      "summary": "Open when choosing among the scoring, severity card, private report and vendor follow-up topics.",
+      "keywords": ["reporting", "disclosure", "advisory"]
+    },
+    {
+      "topic": "Script command reference",
+      "file": "references/script-command-reference.md",
+      "summary": "Open when running a bundled script or interpreting its output, network use, child processes and exit codes.",
+      "keywords": ["scripts", "command", "exit code", "tests", "compose_chains.py"]
+    },
+    {
+      "topic": "Source provenance",
+      "file": "references/source-provenance.md",
+      "summary": "Open when checking upstream sources, reused concepts, modifications, exclusions, licensing, or affiliation boundaries.",
+      "keywords": ["OpenAI", "Codex Security", "MIT", "Apache-2.0", "provenance", "Interceptor", "OpenVMM", "FIRST"]
+    }
+  ]
+}

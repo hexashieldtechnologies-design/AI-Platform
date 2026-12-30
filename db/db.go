@@ -365,6 +365,12 @@ var builtinSkillVisibility = map[string][]string{
 	"browser-skill":  {"auto", "mainagent", "pentest", "worker", "planner"},
 	"playwright-cli": {"auto", "mainagent", "pentest", "worker", "planner"},
 	"agent-manager":  {"auto"},
+	"critical-chain-security": {"auto", "mainagent", "pentest", "worker", "planner"},
+	"redamon":                 {"auto", "mainagent", "pentest", "worker", "planner"},
+	"kyuu":                    {"auto", "mainagent", "pentest", "worker", "planner"},
+	"attack-drills":           {"auto", "mainagent", "pentest", "worker", "planner"},
+	"darkmoon":                {"auto", "mainagent", "pentest", "worker", "planner"},
+	"specialist-swarm":        {"auto", "mainagent", "worker", "planner"},
 }
 
 // seedBuiltinSkillVisibility binds the shipped built-in skills to their default
@@ -379,6 +385,24 @@ SELECT id, $2, true FROM agents WHERE key=$1
 ON CONFLICT (agent_id, skill_name) DO NOTHING`, key, skillName); err != nil {
 				return fmt.Errorf("skill %s → agent %s: %w", skillName, key, err)
 			}
+		}
+	}
+	// One-time backfill (settings flag): DBs created before these skills existed
+	// never saw the inserts above, so add the visibility rows once. A row the
+	// user toggled off is kept: the INSERT skips an existing (agent, skill) pair.
+	if v, _, _ := d.GetSetting("builtin_skill_visibility_backfill_v2"); v != "done" {
+		for skillName, agentKeys := range builtinSkillVisibility {
+			for _, key := range agentKeys {
+				if _, err := d.Exec(`
+INSERT INTO agent_skill_visibility(agent_id, skill_name, enabled)
+SELECT id, $2, true FROM agents WHERE key=$1
+ON CONFLICT (agent_id, skill_name) DO NOTHING`, key, skillName); err != nil {
+					return fmt.Errorf("backfill skill %s → agent %s: %w", skillName, key, err)
+				}
+			}
+		}
+		if err := d.SetSetting("builtin_skill_visibility_backfill_v2", "done"); err != nil {
+			return fmt.Errorf("mark skill visibility backfill: %w", err)
 		}
 	}
 	return nil
