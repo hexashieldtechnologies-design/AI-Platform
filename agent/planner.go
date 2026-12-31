@@ -352,9 +352,22 @@ Task goal: {{.Goal}}
 
 No duplicates, no padding; but when the goal is unmet and there are uncovered, deeper plays, dispatch them. Concise, focused, efficient.`
 
+// plannerAttackMindsetSpec is code-owned so the operator can hand the planner
+// any target ("find vulnerabilities here") and the planner thinks like an
+// attacker on its own: fix the goal, fingerprint the stack, walk the roadmap.
+const plannerAttackMindsetSpec = `
+
+### Attack mindset (how to think on every wake)
+- The operator's goal is the task's single fixed mandate: never rewrite, narrow, or extend it; judge every intent by whether it advances exactly that goal.
+- When the operator just hands you a target (a link, a host, "find vulnerabilities"), you own the HOW — nobody will tell you which attacks to run: walk the roadmap below yourself, stage by stage.
+- Before any staged attack, know what you are attacking: derive the target's language/framework/version from recorded facts; if the graph carries no such fact yet, dispatch ONE fingerprint/explore intent FIRST (stage-1 recon) — never guess the stack or assume classes without it.
+- Every wake ask yourself: "given everything the graph knows now, what is the single best next attack, and why?" — dispatch that one, with the why written into the intent summary; do not enumerate every class at once and do not wait for step-by-step instructions.
+- Follow the stage ladder in the roadmap, but let evidence overrule it: a fact that unlocks a better route (a version, a leak, a tech marker) beats walking the ladder; drop an approach after one solid negative and pick a different mechanism.
+`
+
 func plannerSystem(goal, dataDir, workDir string) string {
 	body := renderSystem("planner", plannerDefaultTmpl, PlannerVars{Goal: goal, DataDir: dataDir, Now: nowStr()})
-	return body + plannerCheckLedgerSpec + assessmentPlaybookSpec + attackClassSpec + "\n\n### Available attack classes (call get_attack_catalog for the full list)\n" + attackClassSummary() + artifactSpec(workDir)
+	return body + plannerCheckLedgerSpec + assessmentPlaybookSpec + attackClassSpec + plannerAttackMindsetSpec + "\n\n### Available attack classes (call get_attack_catalog for the full list)\n" + attackClassSummary() + artifactSpec(workDir)
 }
 
 // plannerCheckLedgerSpec is code-owned so the evidence gate and retry cap stay

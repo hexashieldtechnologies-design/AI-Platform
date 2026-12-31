@@ -535,6 +535,12 @@ func (w *Worker) execute(ctx context.Context, name string, taskID int64, as *db.
 		if class, ok := attackClassByID(attackClass); ok {
 			sysBody += "\n\n## Assigned attack class\nClass: " + class.Name + " (" + class.ID + "), surface " + class.Surface + "\nHint: " + class.Hint +
 				"\nThis class is assigned for an authorized in-scope target. Confirm with reproducible evidence (request/response or command output); a pattern or version match is not a finding."
+			if len(class.Skills) > 0 {
+				sysBody += "\nRoute: load the workspace skill(s) " + strings.Join(class.Skills, ", ") + " (skills/<name>/SKILL.md) via the Skill meta-tool before probing — they carry the tactics and calibration briefs for this class."
+			}
+			if m := stageMindset(class.Stage); m != "" {
+				sysBody += "\nMindset: " + m
+			}
 			if playbook, found := assessmentPlaybookByID(class.Playbook); found {
 				sysBody += "\n\nMatching live playbook: " + playbook.Title + "\nReview sequence:\n"
 				for i, step := range playbook.Steps {

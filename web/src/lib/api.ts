@@ -326,6 +326,8 @@ export const api = {
     post<{ id: string; paused: boolean; queued: boolean; status: string }>(`/tasks/${id}/control`, { action }),
   controlTasksBatch: (taskIds: string[], action: "pause" | "resume") =>
     post<{ items: BatchControlItem[] }>("/tasks/control/batch", { task_ids: taskIds, action }),
+  improveTask: (id: string, note?: string) =>
+    post<{ id: number; text: string }>(`/tasks/${encodeURIComponent(id)}/improve`, { note: note ?? "" }),
   taskArchives: (input?: { page?: number; size?: number; q?: string; state?: string }) => {
     const query = new URLSearchParams();
     query.set("page", String(input?.page ?? 1));

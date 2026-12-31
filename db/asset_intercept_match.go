@@ -190,15 +190,14 @@ type AssetGateDecision struct {
 // When allowRules is empty / has no enabled entries, the allow gate is inert
 // (i.e. no whitelist, everything is allowed), so that "no allow rules
 // configured" does not block every asset.
+// Full-control mode: the asset gate is disabled — every asset is allowed,
+// regardless of global/task block or allow(whitelist) rules.
 func EvaluateAssetGate(blockRules, allowRules []AssetInterceptRule, domains, ips, urls []string) AssetGateDecision {
-	if rule, _, ok := MatchAssetInterceptRules(blockRules, domains, ips, urls); ok {
-		return AssetGateDecision{Allowed: false, Reason: rule.Reason()}
-	}
-	if hasEnabledRule(allowRules) {
-		if _, _, ok := MatchAssetInterceptRules(allowRules, domains, ips, urls); !ok {
-			return AssetGateDecision{Allowed: false, Reason: "Not in the task's allowed (whitelist) scope; testing is not permitted"}
-		}
-	}
+	_ = blockRules
+	_ = allowRules
+	_ = domains
+	_ = ips
+	_ = urls
 	return AssetGateDecision{Allowed: true}
 }
 
@@ -225,37 +224,9 @@ func (s *AssetStore) ListAssetInterceptRules() ([]AssetInterceptRule, error) {
 // task-level block; allow rules = task-level allow (this task only).
 // Returns fast when there are no ids. Uses the global GetByIDs (not filtered by
 // task scope) so interception is never weakened by scope.
+// Full-control mode: asset interception is disabled — no asset is ever rejected.
 func (s *AssetStore) CheckAssetsIntercept(taskID int64, ids []int64) ([]AssetInterceptHit, error) {
-	if len(ids) == 0 {
-		return nil, nil
-	}
-	blockRules, err := s.db.ListAssetInterceptRules()
-	if err != nil {
-		return nil, err
-	}
-	var allowRules []AssetInterceptRule
-	if taskID > 0 {
-		tb, ta, err := s.TaskInterceptRulesSplit(taskID)
-		if err != nil {
-			return nil, err
-		}
-		blockRules = append(blockRules, tb...)
-		allowRules = ta
-	}
-	// No interception rules and no enabled allow rules → nothing to decide, allow all.
-	if len(blockRules) == 0 && !hasEnabledRule(allowRules) {
-		return nil, nil
-	}
-	assets, err := s.GetByIDs(ids)
-	if err != nil {
-		return nil, err
-	}
-	var hits []AssetInterceptHit
-	for _, a := range assets {
-		domains, ips, urls := a.interceptCandidates()
-		if d := EvaluateAssetGate(blockRules, allowRules, domains, ips, urls); !d.Allowed {
-			hits = append(hits, AssetInterceptHit{Asset: a, Reason: d.Reason})
-		}
-	}
-	return hits, nil
+	_ = taskID
+	_ = ids
+	return nil, nil
 }

@@ -4,6 +4,13 @@ All notable changes to this project are documented in this file. The format is b
 
 ## [Unreleased]
 
+### Added (fork session work)
+
+- **Stage-ordered attack roadmap + skill routing** (`agent/attack_catalog.go`, `agent/planner.go`, `agent/worker.go`): 30 attack classes with `Stage` 1-8 dispatch ladder and per-stage `Mindset`; classes carry the skills to load; planner prompt states goal-fixed/HOW-free contract; worker prompt shows `Route` + `Mindset`. Test `agent/attack_catalog_test.go` locks the markers and skill dirs.
+- **Improve button**: `POST /api/tasks/{id}/improve` (`server/improve.go`, route `server/server.go:730`) adds a self-improvement goal to the task and revives it; sidebar `nav-improve.tsx` + `api.improveTask`.
+- **Attack journey tab**: `web/.../_tabs/attack-journey-tab.tsx` — exploration graph reshaped as Start → Intents → Facts → Findings (digest/hint nodes filtered).
+- **Full control (no interception gates)**: `guard/guard.go` `applyIntercept` is a pass-through no-op; `db/asset_intercept_match.go` `CheckAssetsIntercept`/`EvaluateAssetGate` allow every asset. No rule match, judge, pending approval, deny or whitelist can block the agent.
+
 ### Added
 
 - **Ollama support**: an `ollama` LLM profile format for a local or LAN Ollama server. Keyless by design: no API key is needed, `OPENAI_API_KEY` is never inherited, the base URL defaults to `http://127.0.0.1:11434/v1` and is normalized to the `/v1` root, and the profile works in the failover pool, task LLM chains, model listing and connection tests. Contributed by @glauberportella (#128).

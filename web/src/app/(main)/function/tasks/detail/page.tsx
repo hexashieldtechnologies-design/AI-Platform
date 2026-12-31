@@ -40,6 +40,7 @@ import { api } from "@/lib/api";
 import type { LLMProfile, Task } from "@/lib/types";
 
 import { AssetsTab } from "./_tabs/assets-tab";
+import { AttackJourneyTab } from "./_tabs/attack-journey-tab";
 import { BroadcastTab } from "./_tabs/broadcast-tab";
 import { CoverageGraphTab } from "./_tabs/coverage-graph-tab";
 import { CredentialsTab } from "./_tabs/credentials-tab";
@@ -57,6 +58,7 @@ const TABS = [
   { value: "overview", label: "Overview" },
   { value: "playbooks", label: "Playbooks" },
   { value: "graph", label: "Exploration graph" },
+  { value: "journey", label: "Attack journey" },
   { value: "broadcast", label: "Broadcast" },
   { value: "findings", label: "Findings" },
   { value: "retests", label: "Retests" },
@@ -432,6 +434,9 @@ function TaskDetailInner() {
         </TabsContent>
         <TabsContent value="graph" className="mt-0">
           <GraphTab taskId={id} />
+        </TabsContent>
+        <TabsContent value="journey" className="mt-0">
+          <AttackJourneyTab taskId={id} />
         </TabsContent>
         <TabsContent value="broadcast" className="mt-0">
           <BroadcastTab taskId={id} />

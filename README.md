@@ -484,6 +484,36 @@ Thus, even in an "event-driven + stateless session" environment, the attack chai
 
 ---
 
+### Attack roadmap: stage-ordered attack classes + skill routing
+
+Beyond the planner's todolist, every planner round carries a **fixed attack-class roadmap** (`agent/attack_catalog.go`): ~30 attack classes sorted into 8 dispatch stages —
+
+1. auth / access (default creds, auth bypass)
+2. injection
+3. output / AI
+4. file (LFI, upload, traversal)
+5. SSRF / request forgery
+6. config / transport
+7. API
+8. logic
+
+Planner prompt (`agent/planner.go`) states: goal is fixed verbatim, the agent owns HOW, **fingerprint the stack first**, walk the ladder stage by stage, one best next attack per wake-up, and let evidence overrule the ladder. Each class also carries the **skills to load** (`attack-drills`, `darkmoon`, `api-recon`, `api-security`, `browser-use`, `php2shell`, `codeaudit`, `critical-chain-security`) and a per-stage mindset; the worker prompt for an assigned class prints its `Route:` (skills) and `Mindset:` lines.
+
+### Self-improvement loop ("Improve" button + skill gaps)
+
+- Sidebar **Improve** button (`nav-improve.tsx` → `POST /api/tasks/{id}/improve`, `server/improve.go`) spawns a follow-up goal on the same task: the agent re-reads its own execution (goals, findings, dead ends, skill-gap report) and proposes/applies improvements.
+- `GET /api/skill-gaps` exposes the skill-miss ledger as a capability backlog (see `RSI.md` for the loop contracts: lessons, shadow mode, no self-approval).
+- Task detail gains an **Attack journey** tab (`_tabs/attack-journey-tab.tsx`): reshapes the exploration graph into Start (domain) → Intents → Facts → Findings, with digest/hint nodes and `covers` edges filtered out, 20 s auto-refresh.
+
+### Interception in this fork: FULL CONTROL by default
+
+This fork disables the human-approval / block gates for the agent:
+
+- **Command interception** (`guard/guard.go` `applyIntercept`) is a no-op: no rule matching, no LLM judge, no pending-approval (`HandleAsk`) waits, no `deny` blocks — every tool call passes through.
+- **Asset interception** (`db/asset_intercept_match.go` `CheckAssetsIntercept` / `EvaluateAssetGate`) allows every asset: global `.gov/.edu` block rules and task whitelists never reject.
+- Norma permission mode is already `permission.ModeBypass` in worker/planner/mainagent/chat.
+- The interception tables/UI/routes still exist for audit visibility; the gates just never block. Check `RSI.md` before re-adding any gate.
+
 ## Chat and task attachments
 
 Chats and tasks accept multiple documents, source files, and images. PDF and modern Office/OpenDocument files are prepared as readable text when possible, so agents can use their content as context. File types, extraction behavior, and upload limits are documented in [docs/chat-attachments.md](docs/chat-attachments.md).
@@ -532,5 +562,6 @@ Users must comply with all laws and regulations of their country/region regardin
 ### Disclaimer
 
 This project is provided "as is", without any express or implied warranty. The authors and contributors are not liable for any direct or indirect loss, data loss, system damage, or legal disputes caused by the use of this tool (whether used properly or not). **Downloading, installing, or using this project means you have read, understood, and agreed to all of the above terms.**
-#   m u j j j u k h a n  
+#   m u j j j u k h a n 
+ 
  

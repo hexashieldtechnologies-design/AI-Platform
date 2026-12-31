@@ -1,6 +1,8 @@
 package agent
 
 import (
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -24,6 +26,14 @@ func TestAttackCatalogIsWellFormed(t *testing.T) {
 		if _, ok := assessmentPlaybookByID(c.Playbook); !ok {
 			t.Errorf("class %q points at unknown playbook %q", c.ID, c.Playbook)
 		}
+		if c.Stage < 1 || c.Stage > 9 {
+			t.Errorf("class %q has stage %d outside 1..9", c.ID, c.Stage)
+		}
+		for _, s := range c.Skills {
+			if fi, err := os.Stat(filepath.Join("..", "skills", s)); err != nil || !fi.IsDir() {
+				t.Errorf("class %q names skill %q but skills/%s does not exist", c.ID, s, s)
+			}
+		}
 	}
 	if len(allAttackClasses()) < 20 {
 		t.Errorf("attack catalog too small: %d", len(allAttackClasses()))
@@ -44,6 +54,9 @@ func TestPlannerPromptCarriesAttackClassSpec(t *testing.T) {
 		"Attack-class catalog",
 		"attack_class",
 		"Available attack classes",
+		"Roadmap (dispatch in stage order",
+		"Attack mindset (how to think on every wake)",
+		"skills/",
 	} {
 		if !strings.Contains(sys, marker) {
 			t.Errorf("planner system prompt missing %q", marker)
